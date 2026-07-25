@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Priscilla's TSR Training Operations Dashboard</title>
+  <style>
+    :root{
+      --bg:#0b0d12;--panel:#121620;--panel2:#171c27;--border:#2a3140;
+      --text:#f3f6fb;--muted:#9aa6b6;--accent:#7c5cff;--danger:#ef4444;
+      --success:#22c55e;--warning:#f59e0b;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:Inter,Arial,sans-serif;background:var(--bg);color:var(--text)}
+    button,input,select,textarea{font:inherit}
+    button{cursor:pointer}
+    .app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+    aside{background:#0f131b;border-right:1px solid var(--border);padding:18px}
+    .brand{font-weight:700;margin-bottom:18px}.sub{color:var(--muted);font-size:12px}
+    nav button{width:100%;text-align:left;background:transparent;color:var(--muted);border:0;padding:11px 12px;border-radius:10px;margin:2px 0}
+    nav button:hover,nav button.active{background:var(--panel2);color:var(--text)}
+    main{padding:24px;min-width:0}
+    .topbar{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;margin-bottom:20px}
+    .title h1{margin:0;font-size:24px}.title p{margin:6px 0 0;color:var(--muted)}
+    .btn{border:1px solid var(--border);background:var(--panel);color:var(--text);padding:10px 14px;border-radius:10px}
+    .btn.primary{background:var(--accent);border-color:var(--accent)}
+    .btn.danger{background:var(--danger);border-color:var(--danger)}
+    .grid{display:grid;gap:14px}.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+    .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px}
+    .metric .label{color:var(--muted);font-size:13px}.metric .value{font-size:28px;font-weight:700;margin:6px 0}
+    .two{grid-template-columns:1.4fr .8fr}.section-title{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:12px}
+    table{width:100%;border-collapse:collapse}th,td{padding:12px;border-top:1px solid var(--border);text-align:left;font-size:14px}
+    th{color:var(--muted);font-weight:500}.pill{display:inline-block;background:#242b3a;border:1px solid #343d50;padding:4px 8px;border-radius:999px;font-size:12px}
+    .hidden{display:none!important}.stack{display:grid;gap:12px}
+    .session,.attention{border:1px solid var(--border);border-radius:12px;padding:12px}
+    input,select,textarea{width:100%;background:#0f131b;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px}
+    label{display:grid;gap:6px;font-size:13px;color:var(--muted)}
+    dialog{width:min(720px,94vw);border:1px solid var(--border);border-radius:16px;background:var(--panel);color:var(--text);padding:0}
+    dialog::backdrop{background:rgba(0,0,0,.7)}
+    .modal{padding:18px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}
+    .admin-grid{grid-template-columns:1fr 1fr}.status{color:var(--success)}.warn{color:var(--warning)}
+    @media(max-width:1000px){.app{grid-template-columns:1fr}aside{display:none}.kpis{grid-template-columns:repeat(2,1fr)}.two,.admin-grid{grid-template-columns:1fr}}
+    @media(max-width:620px){main{padding:14px}.kpis,.formgrid{grid-template-columns:1fr}.topbar{flex-direction:column}}
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">Priscilla Workspace<div class="sub">TSR Training Operations</div></div>
+    <nav id="nav">
+      <button class="active" data-page="dashboard">Dashboard</button>
+      <button data-page="newhires">New Hires</button>
+      <button data-page="trainees">Trainees</button>
+      <button data-page="topics">Training Topics</button>
+      <button data-page="sessions">Training Sessions</button>
+      <button data-page="performance">Performance</button>
+      <button data-page="endorsements">Production Endorsements</button>
+      <button data-page="reports">Reports</button>
+      <button data-page="admin">🔒 Administration</button>
+    </nav>
+  </aside>
+
+  <main>
+    <div class="topbar">
+      <div class="title">
+        <h1>TSR Training Operations Dashboard</h1>
+        <p>Manage new hires, covered topics, performance, and production readiness.</p>
+      </div>
+      <div>
+        <button class="btn" id="refreshBtn">Refresh</button>
+        <button class="btn primary" id="addHireTop">+ Add New Hire</button>
+      </div>
+    </div>
+
+    <section id="dashboard" class="page">
+      <div class="grid kpis">
+        <div class="card metric"><div class="label">Active Trainees</div><div class="value" id="activeCount">4</div><div class="sub">Across all trainers</div></div>
+        <div class="card metric"><div class="label">New Hires This Month</div><div class="value" id="newCount">4</div><div class="sub">Current intake</div></div>
+        <div class="card metric"><div class="label">Ready for Production</div><div class="value">1</div><div class="sub">Awaiting endorsement</div></div>
+        <div class="card metric"><div class="label">Needs Coaching</div><div class="value">2</div><div class="sub">Requires attention</div></div>
+      </div>
+
+      <div class="grid two" style="margin-top:14px">
+        <div class="card">
+          <div class="section-title">
+            <div><strong>Active Trainees</strong><div class="sub">Search, review, edit, or archive trainees.</div></div>
+            <input id="search" placeholder="Search trainee..." style="max-width:260px">
+          </div>
+          <div style="overflow:auto">
+            <table>
+              <thead><tr><th>Name</th><th>Trainer</th><th>Topics</th><th>Readiness</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="stack">
+          <div class="card"><strong>Today's Training</strong>
+            <div class="stack" style="margin-top:12px">
+              <div class="session"><b>Zendesk Fundamentals</b><div class="sub">10:00 AM · Priscilla · 4 attendees</div></div>
+              <div class="session"><b>Jira Ticket Quality</b><div class="sub">2:00 PM · Marco · 3 attendees</div></div>
+            </div>
+          </div>
+          <div class="card"><strong>Immediate Attention</strong>
+            <div class="stack" style="margin-top:12px">
+              <div class="attention"><b>Angela Cruz</b><div class="sub">QA 74% · Required 85%</div></div>
+              <div class="attention"><b>David Lim</b><div class="sub">Jira quality below target</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="newhires" class="page hidden">
+      <div class="card"><div class="section-title"><div><strong>New Hires</strong><div class="sub">Add and manage newly hired TSRs.</div></div><button class="btn primary" id="addHirePage">+ Add New Hire</button></div><div id="hireCards" class="grid two"></div></div>
+    </section>
+
+    <section id="trainees" class="page hidden"><div class="card"><strong>Trainee Management</strong><p class="sub">Use the dashboard table to view, edit, and archive trainees.</p></div></section>
+    <section id="topics" class="page hidden"><div class="card"><strong>Training Topics</strong><div id="topicList" class="grid two" style="margin-top:12px"></div></div></section>
+    <section id="sessions" class="page hidden"><div class="card"><strong>Training Sessions</strong><p class="sub">Schedule one topic for multiple trainees regardless of hire date.</p></div></section>
+    <section id="performance" class="page hidden"><div class="card"><strong>Performance</strong><p class="sub">Zendesk, Jira, QA, attendance, and trainer evaluation metrics.</p></div></section>
+    <section id="endorsements" class="page hidden"><div class="card"><strong>Production Endorsements</strong><p class="sub">Review qualified trainees and record endorsement decisions.</p></div></section>
+    <section id="reports" class="page hidden"><div class="card"><strong>Reports</strong><p class="sub">Historical training, archive, completion, and pass-rate reporting.</p></div></section>
+
+    <section id="admin" class="page hidden">
+      <div id="adminLocked" class="card" style="max-width:520px">
+        <strong>Administration Access</strong><p class="sub">Enter the administrator password.</p>
+        <label>Admin Password<input type="password" id="adminPassword" placeholder="Enter password"></label>
+        <button class="btn primary" id="unlockAdmin" style="margin-top:12px">Unlock Administration</button>
+        <div id="adminMessage" class="sub" style="margin-top:8px"></div>
+      </div>
+      <div id="adminUnlocked" class="hidden">
+        <div class="grid admin-grid">
+          <div class="card"><div class="section-title"><strong>Zendesk API</strong><span class="status">Connected</span></div>
+            <label>Subdomain<input value="company.zendesk.com"></label>
+            <label style="margin-top:10px">Admin Email<input value="training@company.com"></label>
+            <label style="margin-top:10px">API Token<input type="password" value="masked-api-token"></label>
+            <div class="actions"><button class="btn">Test</button><button class="btn">Sync</button><button class="btn primary">Save</button></div>
+          </div>
+          <div class="card"><div class="section-title"><strong>Jira API</strong><span class="status">Connected</span></div>
+            <label>Workspace URL<input value="company.atlassian.net"></label>
+            <label style="margin-top:10px">Admin Email<input value="training@company.com"></label>
+            <label style="margin-top:10px">API Token<input type="password" value="masked-api-token"></label>
+            <div class="actions"><button class="btn">Test</button><button class="btn">Sync</button><button class="btn primary">Save</button></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="addDialog">
+  <div class="modal">
+    <div class="section-title"><div><strong>Add New Hire</strong><div class="sub">Create a trainee profile for Priscilla's dashboard.</div></div><button class="btn" id="closeAdd">Close</button></div>
+    <div class="formgrid">
+      <label>Full Name<input id="nameInput"></label>
+      <label>Employee ID<input id="employeeInput"></label>
+      <label>Work Email<input id="emailInput" type="email"></label>
+      <label>Assigned Trainer<select id="trainerInput"><option>Priscilla</option><option>Marco</option><option>Sarah</option></select></label>
+      <label>Hire Date<input id="hireDateInput" type="date"></label>
+      <label>Training Start Date<input id="startDateInput" type="date"></label>
+      <label>Expected Production Date<input id="prodDateInput" type="date"></label>
+      <label>Status<select id="statusInput"><option>Newly Hired</option><option>In Training</option><option>Shadowing</option><option>Nesting</option><option>Ready for Evaluation</option><option>Ready for Production</option><option>Endorsed</option><option>Extended Training</option></select></label>
+    </div>
+    <label style="margin-top:12px">Notes<textarea id="notesInput" rows="3"></textarea></label>
+    <div id="formMessage" class="sub" style="margin-top:8px"></div>
+    <div class="actions"><button class="btn" id="cancelAdd">Cancel</button><button class="btn primary" id="saveHire">Save New Hire</button></div>
+  </div>
+</dialog>
+
+<dialog id="archiveDialog">
+  <div class="modal">
+    <strong>Archive Trainee</strong><p id="archiveText" class="sub"></p>
+    <label>Reason<select id="archiveReason"><option>Endorsed to Production</option><option>Resigned</option><option>Terminated</option><option>Failed Training</option><option>Duplicate Record</option><option>Other</option></select></label>
+    <label style="margin-top:12px">Additional Notes<textarea rows="3"></textarea></label>
+    <div class="actions"><button class="btn" id="cancelArchive">Cancel</button><button class="btn danger" id="confirmArchive">Archive Trainee</button></div>
+  </div>
+</dialog>
+
+<script>
+const trainees=[
+{id:1,name:'Angela Cruz',employee:'TSR-1042',email:'angela@company.com',trainer:'Priscilla',hire:'2026-07-02',start:'2026-07-03',topics:'8/16',readiness:74,status:'In Training'},
+{id:2,name:'David Lim',employee:'TSR-1043',email:'david@company.com',trainer:'Marco',hire:'2026-07-07',start:'2026-07-08',topics:'6/16',readiness:68,status:'Extended Training'},
+{id:3,name:'Maya Reyes',employee:'TSR-1044',email:'maya@company.com',trainer:'Priscilla',hire:'2026-07-10',start:'2026-07-11',topics:'12/16',readiness:89,status:'Ready for Production'},
+{id:4,name:'Noah Santos',employee:'TSR-1045',email:'noah@company.com',trainer:'Sarah',hire:'2026-07-14',start:'2026-07-15',topics:'5/16',readiness:63,status:'In Training'}
+];
+const topics=['Company Orientation','Company Policies','Lofty CRM','Website Basics','Zendesk Fundamentals','Jira Fundamentals','Ticket Documentation','Troubleshooting Process','MLS Applications','MLS Tech','Escalation Process','QA Standards','Phone Support','Shadowing','Nesting','Production Evaluation'];
+let archiveId=null;
+const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll(s));
+
+function render(filter=''){
+ const active=trainees.filter(t=>!t.archived&&t.name.toLowerCase().includes(filter.toLowerCase()));
+ $('#rows').innerHTML=active.map(t=>`<tr><td><b>${t.name}</b><div class="sub">${t.employee}</div></td><td>${t.trainer}</td><td>${t.topics}</td><td>${t.readiness}%</td><td><span class="pill">${t.status}</span></td><td><button class="btn archive" data-id="${t.id}">Archive</button></td></tr>`).join('');
+ $('#hireCards').innerHTML=active.map(t=>`<div class="card"><div class="section-title"><b>${t.name}</b><span class="pill">${t.status}</span></div><div class="sub">${t.email}</div><p>Trainer: ${t.trainer}<br>Topics: ${t.topics}<br>Readiness: ${t.readiness}%</p><button class="btn archive" data-id="${t.id}">Archive</button></div>`).join('');
+ $('#activeCount').textContent=trainees.filter(t=>!t.archived).length;
+ $$('.archive').forEach(b=>b.onclick=()=>openArchive(Number(b.dataset.id)));
+}
+function openArchive(id){archiveId=id;const t=trainees.find(x=>x.id===id);$('#archiveText').textContent=`Remove ${t.name} from the active dashboard while preserving history.`;$('#archiveDialog').showModal()}
+function showPage(id){$$('.page').forEach(p=>p.classList.add('hidden'));$('#'+id).classList.remove('hidden');$$('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===id))}
+$$('#nav button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+$('#search').oninput=e=>render(e.target.value);
+['addHireTop','addHirePage'].forEach(id=>$('#'+id).onclick=()=>$('#addDialog').showModal());
+$('#closeAdd').onclick=$('#cancelAdd').onclick=()=>$('#addDialog').close();
+$('#cancelArchive').onclick=()=>$('#archiveDialog').close();
+$('#confirmArchive').onclick=()=>{trainees.find(t=>t.id===archiveId).archived=true;$('#archiveDialog').close();render($('#search').value)};
+$('#saveHire').onclick=()=>{
+ const name=$('#nameInput').value.trim(),email=$('#emailInput').value.trim(),hire=$('#hireDateInput').value,start=$('#startDateInput').value;
+ if(!name||!email||!hire||!start){$('#formMessage').textContent='Name, email, hire date, and training start date are required.';return}
+ trainees.push({id:Date.now(),name,employee:$('#employeeInput').value||'Pending',email,trainer:$('#trainerInput').value,hire,start,topics:'0/16',readiness:0,status:$('#statusInput').value});
+ $('#formMessage').textContent='New hire added. API match: Pending.';
+ render($('#search').value);
+ setTimeout(()=>{$('#addDialog').close();$('#formMessage').textContent=''},700)
+};
+$('#unlockAdmin').onclick=()=>{
+ if($('#adminPassword').value==='priscilla-demo'){$('#adminLocked').classList.add('hidden');$('#adminUnlocked').classList.remove('hidden')}
+ else $('#adminMessage').textContent='Incorrect demo password. Use priscilla-demo.';
+};
+$('#refreshBtn').onclick=()=>{render($('#search').value);$('#refreshBtn').textContent='Updated';setTimeout(()=>$('#refreshBtn').textContent='Refresh',900)};
+$('#topicList').innerHTML=topics.map((t,i)=>`<div class="session"><b>${t}</b><div class="sub">${i<10?'Required':'Optional'}</div></div>`).join('');
+render();
+</script>
+</body>
+</html>
